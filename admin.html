@@ -61,7 +61,7 @@
 
     <script>
         // *** วาง URL 
-        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbws31UkU8fHrafVm_NCvEcvN6D1LYDLnLmKBOPwYxy1CrIZvhiWlj7rz-2mTx0Aocvwxw/exec";
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzrPVE2jPOJB5yxk-kprEkwiZOpUFeJk-up9rPy4L9aQWgnKSu4cHiSzQahqedHOHfeVA/exec";
 
         document.getElementById('date').valueAsDate = new Date();
         const form = document.getElementById('adminForm');
@@ -95,7 +95,7 @@
             formData.append('date', document.getElementById('date').value);
             formData.append('teamTarget', document.getElementById('teamTarget').value);
             formData.append('workers', selectedWorkers.join(', '));
-            
+
             fetch(GOOGLE_SCRIPT_URL, {
                 method: 'POST',
                 body: formData,
