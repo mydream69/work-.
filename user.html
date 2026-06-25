@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>พนักงาน - บันทึกผลงานประจำวัน</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* สไตล์พิเศษเมื่อพนักงานกดเลือกชื่อตัวเอง */
+        .selected-worker {
+            border-color: #3b82f6 !important;
+            background-color: #eff6ff !important;
+            font-weight: bold;
+            color: #1d4ed8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen flex items-center justify-center p-4">
+
+    <div class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md border border-slate-100">
+        <div class="text-center mb-6">
+            <h1 class="text-xl font-bold text-slate-800">ลงบันทึกผลงานประจำวัน</h1>
+            <p class="text-slate-500 text-xs mt-1">คลิกเลือกชื่อตัวเอง ใส่ยอด แล้วกดบันทึก</p>
+        </div>
+
+        <form id="userForm" class="space-y-5">
+            
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-2">1. แตะเลือกชื่อของคุณ</label>
+                <div class="grid grid-cols-2 gap-2" id="workerGrid">
+                    <div class="worker-card p-3 border rounded-xl text-center cursor-pointer transition text-slate-700 bg-white hover:bg-slate-50" onclick="selectWorker(this, 'สมชาย ใจดี')">สมชาย ใจดี</div>
+                    <div class="worker-card p-3 border rounded-xl text-center cursor-pointer transition text-slate-700 bg-white hover:bg-slate-50" onclick="selectWorker(this, 'สมหญิง รักงาน')">สมหญิง รักงาน</div>
+                    <div class="worker-card p-3 border rounded-xl text-center cursor-pointer transition text-slate-700 bg-white hover:bg-slate-50" onclick="selectWorker(this, 'มาริโอ้ ขยันยิ่ง')">มาริโอ้ ขยันยิ่ง</div>
+                    <div class="worker-card p-3 border rounded-xl text-center cursor-pointer transition text-slate-700 bg-white hover:bg-slate-50" onclick="selectWorker(this, 'ญาญ่า น่ารัก')">ญาญ่า น่ารัก</div>
+                </div>
+                <input type="hidden" id="selectedName" required>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold text-slate-700 mb-1">2. ยอดที่ทำได้วันนี้ </label>
+                <input type="number" id="actualAmount" placeholder="กรอกตัวเลขยอดผลงานของคุณ" min="0" required
+                    class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-lg text-center">
+            </div>
+
+            <button type="submit" id="submitBtn"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium py-3.5 rounded-xl shadow-md transition cursor-pointer">
+                ส่งยอดผลงาน
+            </button>
+        </form>
+
+        <div id="statusMessage" class="hidden mt-4 p-3 rounded-xl text-center text-sm font-medium"></div>
+    </div>
+
+    <script>
+        // *** เอา URL 
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz1R-q0yZxI2KWOs9dapMDOXgjQCPUqvWngGuLZ7CF3oCtv-01ubiMmRfySnZlh72bbdA/exec";
+
+        let currentSelectedName = "";
+
+        // ฟังก์ชันเมื่อคลิกเลือกการ์ดชื่อ
+        function selectWorker(element, name) {
+            // ลบไฮไลต์ของการ์ดอื่นออกก่อน
+            document.querySelectorAll('.worker-card').forEach(card => {
+                card.classList.remove('selected-worker');
+            });
+            // ใส่ไฮไลต์ให้การ์ดที่เพิ่งกด
+            element.classList.add('selected-worker');
+            // บันทึกค่าลงในตัวแปรและ Input
+            currentSelectedName = name;
+            document.getElementById('selectedName').value = name;
+        }
+
+        const form = document.getElementById('userForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const statusMessage = document.getElementById('statusMessage');
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            // เช็กก่อนว่าเลือกชื่อหรือยัง
+            if (!currentSelectedName) {
+                showStatus("กรุณาคลิกเลือกชื่อของคุณก่อนส่งยอด", "bg-amber-100", "text-amber-700");
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = "กำลังส่งข้อมูล...";
+
+            // ใช้ฟังก์ชันดึงวันที่ปัจจุบันในเครื่องพนักงาน (ฟอร์แมต YYYY-MM-DD)
+            const today = new Date().toISOString().split('T')[0];
+
+            const formData = new URLSearchParams();
+            formData.append('type', 'user'); // บอกหลังบ้านว่าเป็นของพนักงาน
+            formData.append('date', today);
+            formData.append('name', currentSelectedName);
+            formData.append('actual', document.getElementById('actualAmount').value);
+
+            fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                body: formData,
+                mode: 'no-cors'
+            })
+            .then(() => {
+                showStatus("ส่งยอดผลงานสำเร็จแล้ว ขอบคุณครับ!", "bg-green-100", "text-green-700");
+                form.reset();
+                currentSelectedName = "";
+                // ล้างสีไฮไลต์หลังส่งเสร็จ
+                document.querySelectorAll('.worker-card').forEach(card => card.classList.remove('selected-worker'));
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showStatus("เกิดข้อผิดพลาด ลองใหม่อีกครั้ง", "bg-red-100", "text-red-700");
+            })
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = "ส่งยอดผลงาน";
+            });
+        });
+
+        function showStatus(text, bgColor, textColor) {
+            statusMessage.innerText = text;
+            statusMessage.className = `mt-4 p-3 rounded-xl text-center text-sm font-medium ${bgColor} ${textColor}`;
+            setTimeout(() => { statusMessage.classList.add('hidden'); }, 4000);
+        }
+    </script>
+</body>
+</html>
